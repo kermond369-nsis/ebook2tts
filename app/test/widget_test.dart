@@ -35,6 +35,22 @@ Future<void> _bringIntoView(
   await tester.pump();
 }
 
+Future<void> _enterTextAndSettle(
+  WidgetTester tester,
+  Finder field,
+  String value,
+) async {
+  await tester.enterText(field, value);
+  // 1) 触发 EditableText 100ms 延迟的光标滚动定时器
+  await tester.pump(const Duration(milliseconds: 120));
+  // 2) 首帧初始化 DrivenScrollActivity 的 Ticker 起点
+  await tester.pump();
+  // 3) 推进超过 100ms，完成滚动动画并复位滚动状态
+  await tester.pump(const Duration(milliseconds: 200));
+  // 4) 重建，释放 Scrollable 内部的 IgnorePointer
+  await tester.pump();
+}
+
 Future<MockEngineService> _pumpApp(WidgetTester tester) async {
   final engine = await MockEngineService.create();
   await tester.pumpWidget(
@@ -138,30 +154,21 @@ void main() {
     final manualInput = find.byKey(const Key('timeout_manual_input'));
     final manualApply = find.byKey(const Key('timeout_manual_apply'));
     await _bringIntoView(tester, manualInput, page: SettingsPage, delta: 180);
-    await tester.enterText(manualInput, '15');
-    // 等输入框聚焦触发的滚动动画结束，否则 Scrollable 仍处于 IgnorePointer 状态
-    await tester.pump(const Duration(milliseconds: 150));
-    await tester.pump(const Duration(milliseconds: 250));
+    await _enterTextAndSettle(tester, manualInput, '15');
     await tester.tap(manualApply);
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 15000);
     expect(find.text('15 秒超时'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
 
-    await tester.enterText(manualInput, '2.5');
-    // 等输入框聚焦触发的滚动动画结束，否则 Scrollable 仍处于 IgnorePointer 状态
-    await tester.pump(const Duration(milliseconds: 150));
-    await tester.pump(const Duration(milliseconds: 250));
+    await _enterTextAndSettle(tester, manualInput, '2.5');
     await tester.tap(manualApply);
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 2500);
     expect(find.text('2.5 秒超时'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
 
-    await tester.enterText(manualInput, '99');
-    // 等输入框聚焦触发的滚动动画结束，否则 Scrollable 仍处于 IgnorePointer 状态
-    await tester.pump(const Duration(milliseconds: 150));
-    await tester.pump(const Duration(milliseconds: 250));
+    await _enterTextAndSettle(tester, manualInput, '99');
     await tester.tap(manualApply);
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 2500);
