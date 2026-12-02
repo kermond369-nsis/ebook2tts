@@ -355,8 +355,4 @@ class OnlineBackendTest {
         out.write(pcm)
         return out.toByteArray()
     }
-
-    private companion object {
-        const val OnlineSettings_SR = 24000
-    }
 }

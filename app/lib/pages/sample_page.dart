@@ -10,7 +10,7 @@ const String _defaultSample =
     '夜深了，台灯把书桌照成一小块温暖的岛。他翻开书，让文字顺着目光流进心里，'
     '再被一个温和的声音读出来——不急不缓，一字一顿，像是有人在旁边陪着。';
 
-const String _multiRoleSample =
+const String _dialogueSample =
     '林安说：“你先别急着走。”\n'
     '苏岑笑道：“我听着呢。”\n'
     '吴伯提醒道：“天不早了，明天还要早起。”';
@@ -69,8 +69,8 @@ class _SamplePageState extends ConsumerState<SamplePage> {
             spacing: 6,
             children: [
               ActionChip(
-                label: const Text('多角色示例'),
-                onPressed: () => setState(() => _text.text = _multiRoleSample),
+                label: const Text('对话示例'),
+                onPressed: () => setState(() => _text.text = _dialogueSample),
               ),
               ActionChip(
                 label: const Text('默认示例'),

@@ -13,18 +13,16 @@ enum class TtsProviderKind(
     val defaultVoice: String,
     val defaultSampleRate: Int,
     val supportsNativeSpeed: Boolean,
-    val supportsRoleVoiceDesign: Boolean,
     val requiresApiKey: Boolean,
 ) {
     MIMO(
         id = "mimo",
-        displayName = "小米 MiMo（含 AI 角色造音色）",
+        displayName = "小米 MiMo",
         defaultBaseUrl = OnlineSettings.BILLING_BASE_URL,
         defaultModel = OnlineSettings.DEFAULT_MODEL,
         defaultVoice = OnlineSettings.DEFAULT_VOICE,
         defaultSampleRate = OnlineSettings.SAMPLE_RATE,
         supportsNativeSpeed = false,
-        supportsRoleVoiceDesign = true,
         requiresApiKey = true,
     ),
     OPENAI_COMPAT(
@@ -35,7 +33,6 @@ enum class TtsProviderKind(
         defaultVoice = "alloy",
         defaultSampleRate = 24000,
         supportsNativeSpeed = true,
-        supportsRoleVoiceDesign = false,
         requiresApiKey = false,
     ),
     CUSTOM_HTTP(
@@ -46,7 +43,6 @@ enum class TtsProviderKind(
         defaultVoice = "",
         defaultSampleRate = 24000,
         supportsNativeSpeed = false,
-        supportsRoleVoiceDesign = false,
         requiresApiKey = false,
     ),
     ;
@@ -59,66 +55,6 @@ enum class TtsProviderKind(
             return values().firstOrNull { it.id == norm } ?: DEFAULT
         }
     }
-}
-
-/** 常用在线 TTS 接入预设（纯数据） */
-data class TtsProviderPreset(
-    val id: String,
-    val name: String,
-    val kind: TtsProviderKind,
-    val baseUrl: String,
-    val model: String,
-    val voice: String,
-    val responseFormat: String,
-)
-
-object TtsProviderPresets {
-    val MIMO_BILLING = TtsProviderPreset(
-        id = "mimo_billing",
-        name = "小米 MiMo",
-        kind = TtsProviderKind.MIMO,
-        baseUrl = OnlineSettings.BILLING_BASE_URL,
-        model = OnlineSettings.DEFAULT_MODEL,
-        voice = OnlineSettings.DEFAULT_VOICE,
-        responseFormat = "pcm",
-    )
-
-    val OPENAI_OFFICIAL = TtsProviderPreset(
-        id = "openai_official",
-        name = "OpenAI 官方",
-        kind = TtsProviderKind.OPENAI_COMPAT,
-        baseUrl = "https://api.openai.com/v1",
-        model = "gpt-4o-mini-tts",
-        voice = "alloy",
-        responseFormat = "pcm",
-    )
-
-    val SILICONFLOW_COSYVOICE2 = TtsProviderPreset(
-        id = "siliconflow_cosyvoice2",
-        name = "硅基流动 CosyVoice2",
-        kind = TtsProviderKind.OPENAI_COMPAT,
-        baseUrl = "https://api.siliconflow.cn/v1",
-        model = "FunAudioLLM/CosyVoice2-0.5B",
-        voice = "FunAudioLLM/CosyVoice2-0.5B:alex",
-        responseFormat = "pcm",
-    )
-
-    val CUSTOM_OPENAI_COMPAT = TtsProviderPreset(
-        id = "custom_openai_compat",
-        name = "通用兼容网关",
-        kind = TtsProviderKind.OPENAI_COMPAT,
-        baseUrl = "https://your-tts-gateway.example.com/v1",
-        model = "tts-1",
-        voice = "alloy",
-        responseFormat = "wav",
-    )
-
-    val ALL = listOf(
-        MIMO_BILLING,
-        OPENAI_OFFICIAL,
-        SILICONFLOW_COSYVOICE2,
-        CUSTOM_OPENAI_COMPAT,
-    )
 }
 
 /**

@@ -8,7 +8,7 @@
 flowchart TB
     R["阅读软件<br/>阅读 / Legado / 任意 TextToSpeechService 调用方"]
     E["书声 · 系统 TTS 引擎<br/>:tts_service 独立进程（零 UI）"]
-    O["在线多引擎（优先）<br/>小米 MiMo（含 AI 角色造音色）/ OpenAI 兼容 / 自定义 HTTP"]
+    O["在线多引擎（优先）<br/>小米 MiMo / OpenAI 兼容 / 自定义 HTTP"]
     S["系统自带 TTS（弱网兜底）<br/>自动优选或指定系统内置引擎（硬性排除自身防递归）"]
 
     R -->|"标准 android.speech.tts 协议"| E
@@ -20,9 +20,9 @@ flowchart TB
 
 | 维度 | 在线多引擎（主链路） | 系统自带 TTS（兜底链路） |
 |---|---|---|
-| 引擎支持 | 小米 MiMo（`mimo-v2.5-tts` / `-voicedesign`）、OpenAI `/v1/audio/speech` 兼容、自定义 HTTP 模板 | 设备已安装的系统内置或第三方 TTS 引擎（硬性过滤本应用自身） |
-| 弱网保护 | 可配首包硬超时（默认 **6 秒**，支持 4/6/8/12 秒）+ 连续失败短时熔断 | 超时、断网、蜂窝未授权、未开在线或接口报错时 **0 ms–秒级自动接续** |
-| 音色 | MiMo 官方 8 预置音色 + **AI 角色造音色**；OpenAI/自定义支持任意音色名 | 跟随系统引擎默认中文/英文声音与语速 |
+| 引擎支持 | 小米 MiMo（`mimo-v2.5-tts`）、OpenAI `/v1/audio/speech` 兼容、自定义 HTTP 模板 | 设备已安装的系统内置或第三方 TTS 引擎（硬性过滤本应用自身） |
+| 弱网保护 | 可配首包硬超时（默认 **6 秒**；4/6/8/12 秒档位，另可手动输入 2–30 秒）+ 连续失败短时熔断 | 超时、断网、蜂窝未授权、未开在线或接口报错时 **0 ms–秒级自动接续** |
+| 音色 | MiMo 官方 8 预置音色；OpenAI/自定义支持任意音色名 | 跟随系统引擎默认中文/英文声音与语速 |
 | 语速 | 支持接口原生 `speed` 或客户端 Sonic 变速不变调（`androidx.media3`） | 直接通过系统 `TextToSpeech.setSpeechRate()` 控制 |
 | 音频采集 | SSE Base64 PCM / 流式 PCM / WAV / MediaCodec 解码 MP3/AAC/OGG | 优先 `onAudioAvailable` 实时 PCM 流，未支持时自动读临时 WAV 兜底 |
 
@@ -35,6 +35,7 @@ flowchart TB
 | 防递归兜底 | 枚举系统 `TTS_SERVICE` 时硬性过滤自身包名，强制三参 `TextToSpeech` 指定目标包名 |
 | 断网/弱网无缝续播 | 请求内在线段超时或失败时，当前失败段及后续段立即改用系统 TTS，采样率不同自动重采样对齐 |
 | 轻量化 | 彻底移除端侧 Sherpa-ONNX 引擎与本地模型下载链路，不内置任何模型文件 |
+| 已存档功能 | AI 角色造音色代码存档于 `archive/ai-role-voice-design/`，不参与编译与打包 |
 | 双包发布 | 提供 **Arm64 精简正式包**（主推）与 **Universal 全架构正式包**（兼容 32 位与模拟器） |
 
 ## 隐私与合规
@@ -68,7 +69,7 @@ cd app && flutter pub get && flutter test && flutter build apk --debug
 ## 模块
 
 ```
-core/     纯 Kotlin/JVM —— 分句与说话人抽取、MiMo 预置音色表、系统 TTS 选优与防递归、
+core/     纯 Kotlin/JVM —— 分句与对白粗分、MiMo 预置音色表、系统 TTS 选优与防递归、
           弱网熔断器、PCM 归一化/重采样/分块、语速映射、自定义 HTTP 模板
 engine/   Android Library —— 系统 TTS 服务(:tts_service)、在线多引擎后端、首包硬超时看门狗、
           系统 TTS 兜底后端、AudioStreamDecoder、PcmSpeedStretcher(Sonic)、试听服务

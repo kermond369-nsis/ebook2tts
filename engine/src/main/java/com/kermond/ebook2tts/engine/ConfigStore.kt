@@ -20,11 +20,6 @@ object ConfigStore {
 
     private fun kv(): MMKV = MMKV.mmkvWithID(MMKV_ID, MMKV.MULTI_PROCESS_MODE)
 
-    fun roleMode(): String = kv().decodeString("role.mode", "smart")!!
-    fun setRoleMode(mode: String) {
-        kv().encode("role.mode", mode)
-    }
-
     fun speedMode(): String = kv().decodeString("speed.mode", "readerFirst")!!
     fun setSpeedMode(mode: String) {
         kv().encode("speed.mode", mode)
@@ -69,12 +64,6 @@ object ConfigStore {
     fun onlineModel(): String = kv().decodeString("online.model", OnlineSettings.DEFAULT_MODEL)!!
     fun setOnlineModel(model: String) {
         kv().encode("online.model", model.trim())
-    }
-
-    /** 风格指令（作为 user 消息；空 = 不发送） */
-    fun onlineStyle(): String = kv().decodeString("online.style", "")!!
-    fun setOnlineStyle(style: String) {
-        kv().encode("online.style", style.trim())
     }
 
     /** Token Plan 风险确认已通过 */
@@ -147,51 +136,6 @@ object ConfigStore {
         kv().encode("fallback.lastEngine", "")
         kv().encode("fallback.lastReason", "")
         kv().encode("fallback.lastAt", 0L)
-    }
-
-    // ---- 在线角色音色 / 角色精标（仅 MiMo） ----
-
-    /** 「AI 角色音色」开关（默认开） */
-    fun roleVoiceEnabled(): Boolean = kv().decodeBool("online.roleEnabled", true)
-    fun setRoleVoiceEnabled(v: Boolean) {
-        kv().encode("online.roleEnabled", v)
-    }
-
-    /** 精标用文本模型（默认 `mimo-v2.6-flash`） */
-    fun onlineLlmModel(): String =
-        OnlineSettings.resolveLlmModel(kv().decodeString("online.llmModel", OnlineSettings.DEFAULT_LLM_MODEL)!!)
-
-    fun setOnlineLlmModel(m: String) {
-        kv().encode("online.llmModel", OnlineSettings.resolveLlmModel(m))
-    }
-
-    fun roleProfilesJson(): String = kv().decodeString("online.roles", "")!!
-    fun setRoleProfilesJson(json: String) {
-        kv().encode("online.roles", json)
-    }
-
-    fun roleCandidatesJson(): String = kv().decodeString("online.roleCandidates", "")!!
-    fun setRoleCandidatesJson(json: String) {
-        kv().encode("online.roleCandidates", json)
-    }
-
-    fun roleExcerpt(): String = kv().decodeString("online.roleExcerpt", "")!!
-    fun setRoleExcerpt(text: String) {
-        kv().encode("online.roleExcerpt", text)
-    }
-
-    fun roleLastRefineAt(): Long = kv().decodeLong("online.roleLastRefineAt", 0L)
-    fun setRoleLastRefineAt(at: Long) {
-        kv().encode("online.roleLastRefineAt", at)
-    }
-
-    fun roleRefineCount(): Int = kv().decodeInt("online.roleRefineCount", 0)
-    fun setRoleRefineCount(n: Int) {
-        kv().encode("online.roleRefineCount", n)
-    }
-
-    fun bumpRoleRefineCount() {
-        setRoleRefineCount(roleRefineCount() + 1)
     }
 
     // ---- 语速、网络与性能 ----

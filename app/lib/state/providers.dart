@@ -2,18 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/engine_service.dart';
 import '../engine/method_channel_engine_service.dart';
-import '../engine/mock_engine_service.dart';
-
-/// 引擎后端开关（默认 false，真机走 MethodChannel）。
-const bool kEngineUseMock = false;
 
 /// 固定四页导航目标。
 enum AppDestination { home, online, sample, settings }
 
 final engineServiceProvider = Provider<EngineService>((ref) {
-  return kEngineUseMock
-      ? MockEngineService.instance()
-      : MethodChannelEngineService.create();
+  final service = MethodChannelEngineService.create();
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 /// 引擎事件滴答：驱动状态、配置与诊断数据自动刷新。
@@ -77,7 +73,6 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> {
     String? apiKey,
     String? baseUrl,
     bool? tokenPlanAccepted,
-    bool? roleVoiceEnabled,
     String? providerKind,
     String? model,
     String? voice,
@@ -97,7 +92,6 @@ class ConfigNotifier extends AsyncNotifier<AppConfig> {
       apiKey: apiKey,
       baseUrl: baseUrl,
       tokenPlanAccepted: tokenPlanAccepted,
-      roleVoiceEnabled: roleVoiceEnabled,
       providerKind: providerKind,
       model: model,
       voice: voice,

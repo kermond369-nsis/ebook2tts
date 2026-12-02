@@ -19,6 +19,14 @@ class SettingsPage extends ConsumerStatefulWidget {
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   double? _speedDraft;
+  final TextEditingController _timeoutCtrl = TextEditingController();
+  int? _lastSyncedTimeoutMs;
+
+  @override
+  void dispose() {
+    _timeoutCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +51,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     final speed = _speedDraft ?? config.speed;
     final engines = enginesAsync.value ?? const <SystemTtsEngine>[];
-    final timeoutSec = (config.timeoutMs / 1000).round();
+    if (_lastSyncedTimeoutMs != config.timeoutMs) {
+      _lastSyncedTimeoutMs = config.timeoutMs;
+      final text = formatTimeoutSeconds(config.timeoutMs);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _timeoutCtrl.text = text;
+      });
+    }
 
     return PageBody(
       children: [
@@ -101,7 +115,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           title: '弱网回退与系统 TTS 兜底',
           subtitle: '在线合成超时、断网或服务不可达时，自动切换为设备自带系统 TTS 引擎（已硬性排除本应用防递归）。',
           trailing: StatusChip(
-            label: '$timeoutSec 秒超时',
+            label: '${formatTimeoutSeconds(config.timeoutMs)} 秒超时',
             color: Tokens.cloud,
           ),
           child: Column(
@@ -133,6 +147,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         }
                       },
                     ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('timeout_manual_input'),
+                      controller: _timeoutCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: '自定义超时（2–30 秒）',
+                        hintText: '如 5 或 2.5',
+                        suffixText: '秒',
+                      ),
+                      onSubmitted: (_) => _applyManualTimeout(),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 92,
+                    child: PrimaryButton(
+                      key: const Key('timeout_manual_apply'),
+                      label: '应用',
+                      onPressed: _applyManualTimeout,
+                    ),
+                  ),
                 ],
               ),
               const Divider(height: 22),
@@ -333,6 +376,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ),
       ],
     );
+  }
+
+  Future<void> _applyManualTimeout() async {
+    final sec = double.tryParse(_timeoutCtrl.text.trim().replaceAll(',', '.'));
+    if (sec == null || !sec.isFinite || sec < 2 || sec > 30) {
+      showAppSnack(context, '请输入 2 到 30 之间的秒数（支持小数，如 2.5）', danger: true);
+      return;
+    }
+    final ms = (sec * 1000).round().clamp(2000, 30000);
+    await ref.read(configProvider.notifier).save(timeoutMs: ms);
+    if (!mounted) return;
+    _lastSyncedTimeoutMs = ms;
+    _timeoutCtrl.text = formatTimeoutSeconds(ms);
+    showAppSnack(context, '弱网超时阈值已设为 ${formatTimeoutSeconds(ms)} 秒');
   }
 
   Future<void> _openSystemSettings() async {

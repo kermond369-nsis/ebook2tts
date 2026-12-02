@@ -76,9 +76,6 @@ class AppConfig {
     required this.apiKeyMasked,
     required this.baseUrl,
     required this.allowMobileData,
-    this.roleVoiceEnabled = true,
-    this.roleCount = 0,
-    this.roleRefineCount = 0,
     this.providerKind = 'mimo',
     this.model = 'mimo-v2.5-tts',
     this.voice = '白桦',
@@ -98,7 +95,6 @@ class AppConfig {
         apiKeyMasked: '',
         baseUrl: baseUrlBilling,
         allowMobileData: false,
-        roleVoiceEnabled: true,
         providerKind: 'mimo',
         model: 'mimo-v2.5-tts',
         voice: '白桦',
@@ -119,11 +115,6 @@ class AppConfig {
   final String apiKeyMasked;
   final String baseUrl;
   final bool allowMobileData;
-
-  /// 「AI 角色音色」开关（MiMo 专属）。
-  final bool roleVoiceEnabled;
-  final int roleCount;
-  final int roleRefineCount;
 
   /// 在线引擎协议：`mimo` / `openai` / `custom_http`。
   final String providerKind;
@@ -154,9 +145,6 @@ class AppConfig {
     String? apiKeyMasked,
     String? baseUrl,
     bool? allowMobileData,
-    bool? roleVoiceEnabled,
-    int? roleCount,
-    int? roleRefineCount,
     String? providerKind,
     String? model,
     String? voice,
@@ -175,9 +163,6 @@ class AppConfig {
       apiKeyMasked: apiKeyMasked ?? this.apiKeyMasked,
       baseUrl: baseUrl ?? this.baseUrl,
       allowMobileData: allowMobileData ?? this.allowMobileData,
-      roleVoiceEnabled: roleVoiceEnabled ?? this.roleVoiceEnabled,
-      roleCount: roleCount ?? this.roleCount,
-      roleRefineCount: roleRefineCount ?? this.roleRefineCount,
       providerKind: providerKind ?? this.providerKind,
       model: model ?? this.model,
       voice: voice ?? this.voice,
@@ -213,7 +198,6 @@ abstract class EngineService {
     String? apiKey,
     String? baseUrl,
     bool? tokenPlanAccepted,
-    bool? roleVoiceEnabled,
     String? providerKind,
     String? model,
     String? voice,
@@ -244,4 +228,11 @@ abstract class EngineService {
   Future<void> clearPerfCounters();
 
   Stream<EngineEvent> events();
+}
+
+/// 超时毫秒 → 展示用秒数文本（整秒不带小数；2500 → `2.5`）。
+String formatTimeoutSeconds(int timeoutMs) {
+  if (timeoutMs % 1000 == 0) return '${timeoutMs ~/ 1000}';
+  final s = (timeoutMs / 1000).toStringAsFixed(3);
+  return s.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
 }

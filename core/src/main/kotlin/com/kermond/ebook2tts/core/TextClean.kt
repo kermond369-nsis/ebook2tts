@@ -67,17 +67,4 @@ object TextClean {
         val spokenHead = NumberReader.readChapterHead(head)
         return if (rest.isEmpty()) spokenHead else "$spokenHead，$rest"
     }
-
-    /** 字符强清洗：剔除非汉字/英文/数字/常用标点（AR-§4.8.6） */
-    fun hardClean(text: String): String {
-        val sb = StringBuilder(text.length)
-        for (ch in text) {
-            val ok = ch.isLetterOrDigit() ||
-                ch in "，。、；：？！“”‘’（）《》…—-,.!?;:()\"' \n\t" ||
-                ch.code in 0x4E00..0x9FFF ||
-                ch.code in 0x3400..0x4DBF
-            if (ok) sb.append(ch)
-        }
-        return sb.toString().trim()
-    }
 }

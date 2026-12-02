@@ -2,9 +2,7 @@ package com.kermond.ebook2tts.engine
 
 import com.kermond.ebook2tts.core.CustomHttpTemplate
 import com.kermond.ebook2tts.core.NetPolicy
-import com.kermond.ebook2tts.core.OnlineSegmentPlan
 import com.kermond.ebook2tts.core.OnlineSettings
-import com.kermond.ebook2tts.core.RoleVoiceDesign
 import com.kermond.ebook2tts.core.TtsProviderKind
 
 /**
@@ -20,11 +18,7 @@ data class OnlineRequest(
     val apiKey: KeyText,
     val model: String,
     val voice: String,
-    val style: String,
-    /** 「AI 角色音色」是否启用（快照） */
-    val roleEnabled: Boolean = false,
-    /** 角色库快照（角色名 → 音色档案）；仅 [roleEnabled] 为真时非空 */
-    val roles: Map<String, RoleVoiceDesign> = emptyMap(),
+    val style: String = "",
     /** 在线 TTS 引擎类型 */
     val providerKind: TtsProviderKind = TtsProviderKind.MIMO,
     /** 期待返回格式（pcm / wav / mp3 / opus / auto） */
@@ -38,10 +32,6 @@ data class OnlineRequest(
     /** 弱网首包超时阈值（毫秒） */
     val timeoutMs: Int = OnlineSettings.DEFAULT_ONLINE_TIMEOUT_MS,
 ) {
-    /** 按逐段出参派生本段的请求（只替换 model/voice/style，其余沿用请求级快照） */
-    fun forSegment(plan: OnlineSegmentPlan): OnlineRequest =
-        copy(model = plan.model, voice = plan.voice, style = plan.style)
-
     /** 服务端是否原生支持按倍率语速合成（支持时跳过本机 Sonic 时域伸缩） */
     fun usesNativeSpeed(): Boolean = providerKind.supportsNativeSpeed ||
         (providerKind == TtsProviderKind.CUSTOM_HTTP && CustomHttpTemplate.hasSpeedPlaceholder(customBodyTemplate))
@@ -106,8 +96,6 @@ object OnlineSelector {
         networkConnected: Boolean = true,
         weakNetworkBypassed: Boolean = false,
         timeoutMs: Int = OnlineSettings.DEFAULT_ONLINE_TIMEOUT_MS,
-        roleEnabled: Boolean = false,
-        roles: Map<String, RoleVoiceDesign> = emptyMap(),
         providerKind: TtsProviderKind = TtsProviderKind.MIMO,
         responseFormat: String = "pcm",
         sampleRate: Int = 0,
@@ -153,7 +141,6 @@ object OnlineSelector {
         val resolvedModel = model.trim().ifEmpty { providerKind.defaultModel }
         val resolvedVoice = voice.trim().ifEmpty { providerKind.defaultVoice }
         val resolvedSr = if (sampleRate > 0) sampleRate else providerKind.defaultSampleRate
-        val effectiveRoleEnabled = providerKind.supportsRoleVoiceDesign && roleEnabled
         return RouteChoice.Online(
             request = OnlineRequest(
                 baseUrl = resolvedBase,
@@ -161,8 +148,6 @@ object OnlineSelector {
                 model = resolvedModel,
                 voice = resolvedVoice,
                 style = style.trim(),
-                roleEnabled = effectiveRoleEnabled,
-                roles = if (effectiveRoleEnabled) roles else emptyMap(),
                 providerKind = providerKind,
                 responseFormat = responseFormat.trim().lowercase().ifEmpty { "pcm" },
                 sampleRate = resolvedSr,

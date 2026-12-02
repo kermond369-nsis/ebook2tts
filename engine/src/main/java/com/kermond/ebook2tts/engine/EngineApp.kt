@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.kermond.ebook2tts.core.ProcessNames
-import com.kermond.ebook2tts.core.TtsProviderKind
 import com.tencent.mmkv.MMKV
 import java.io.File
 
@@ -21,38 +20,9 @@ class EngineApp : Application() {
         val isEngine = ProcessNames.isEngineProcess(process)
         MMKV.initialize(this)
         Log.i(TAG, "onCreate process=$process engine=$isEngine")
-        ProcessGuard.assertEngineProcessIfNeeded(isEngine)
         if (!isEngine) {
             LegacyModelCleanup.cleanupIfNeeded(this)
         }
-        startRoleRefineLoop(isEngine)
-    }
-
-    /**
-     * 角色精标调度（仅主进程后台守护线程）。
-     */
-    private fun startRoleRefineLoop(isEngine: Boolean) {
-        if (isEngine) return
-        Thread({
-            while (true) {
-                try {
-                    Thread.sleep(ROLE_TICK_MS)
-                    if (!ConfigStore.onlineEnabled() ||
-                        ConfigStore.onlineProviderKind() != TtsProviderKind.MIMO ||
-                        !ConfigStore.roleVoiceEnabled()
-                    ) continue
-                    val r = OnlineRoleRefiner(this).refinePending()
-                    if (r.refined > 0) {
-                        Log.i(TAG, "role refine tick: refined=${r.refined}")
-                    }
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    return@Thread
-                } catch (t: Throwable) {
-                    Log.w(TAG, "role refine loop: ${t.javaClass.simpleName}")
-                }
-            }
-        }, "role-refine").apply { isDaemon = true }.start()
     }
 
     private fun currentProcessName(): String {
@@ -68,7 +38,6 @@ class EngineApp : Application() {
 
     companion object {
         private const val TAG = "EngineApp"
-        private const val ROLE_TICK_MS = 15_000L
 
         fun requireEngineProcess(context: Context): Boolean =
             ProcessNames.isEngineProcess(
@@ -106,20 +75,4 @@ object LegacyModelCleanup {
             }
         }, "legacy-cleanup").apply { isDaemon = true }.start()
     }
-}
-
-object ProcessGuard {
-    fun assertEngineProcessIfNeeded(isEngine: Boolean) {
-        if (!isEngine) {
-            Log.d(TAG, "non-engine process init")
-        }
-    }
-
-    fun assertEngineProcess(context: Context) {
-        check(EngineApp.requireEngineProcess(context)) {
-            "Inference must run in :tts_service process only"
-        }
-    }
-
-    private const val TAG = "ProcessGuard"
 }

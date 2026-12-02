@@ -65,7 +65,7 @@ class DiagnosticsPage extends ConsumerWidget {
                 label: '默认音色 / 超时',
                 value: config == null
                     ? '--'
-                    : '${config.voice.isEmpty ? '默认' : config.voice} · ${config.timeoutMs ~/ 1000} 秒',
+                    : '${config.voice.isEmpty ? '默认' : config.voice} · ${formatTimeoutSeconds(config.timeoutMs)} 秒',
               ),
               KeyValueRow(
                 label: '兜底系统引擎',

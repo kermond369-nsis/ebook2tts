@@ -129,7 +129,6 @@ class MockEngineService implements EngineService {
     String? apiKey,
     String? baseUrl,
     bool? tokenPlanAccepted,
-    bool? roleVoiceEnabled,
     String? providerKind,
     String? model,
     String? voice,
@@ -172,9 +171,6 @@ class MockEngineService implements EngineService {
     }
     if (tokenPlanAccepted != null) {
       next = next.copyWith(tokenPlanAccepted: tokenPlanAccepted);
-    }
-    if (roleVoiceEnabled != null) {
-      next = next.copyWith(roleVoiceEnabled: roleVoiceEnabled);
     }
     if (providerKind != null) {
       next = next.copyWith(providerKind: providerKind);

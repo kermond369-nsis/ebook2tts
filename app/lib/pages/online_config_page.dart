@@ -155,48 +155,6 @@ class _OnlineConfigPageState extends ConsumerState<OnlineConfigPage> {
                   ),
                 ],
               ),
-              if (isMimo) ...[
-                const Divider(height: 22),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'AI 角色造音色（MiMo 专属）',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                              color: Tokens.text,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            '识别小说人物对白并为不同角色生成区分音色。',
-                            style: TextStyle(fontSize: 12, color: Tokens.textDim),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch(
-                      value: config.roleVoiceEnabled,
-                      onChanged: config.onlineEnabled ? _toggleRoleVoice : null,
-                    ),
-                  ],
-                ),
-                if (config.roleVoiceEnabled)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      '已建档角色 ${config.roleCount} 个 · 已精标 ${config.roleRefineCount} 次',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Tokens.textDim,
-                      ),
-                    ),
-                  ),
-              ],
               if (effectiveOnlineError != null && config.onlineEnabled) ...[
                 const SizedBox(height: 12),
                 InfoBanner(
@@ -263,7 +221,7 @@ class _OnlineConfigPageState extends ConsumerState<OnlineConfigPage> {
               const SizedBox(height: 12),
               Text(
                 isMimo
-                    ? 'SSE 流式 PCM（24kHz），原生支持小说多角色音色设计；支持按量计费（sk-）与 Token Plan（tp-）。'
+                    ? 'SSE 流式 PCM（24kHz），内置 8 款中英文官方预置音色；支持按量计费（sk-）与 Token Plan（tp-）。'
                     : isOpenAi
                         ? '对接标准 /v1/audio/speech（OpenAI、硅基流动 CosyVoice2、Fish-Speech、Kokoro-FastAPI 等）。'
                         : '通过 JSON 模板变量对接任意自建或第三方 TTS HTTP 接口（支持 PCM / WAV / MP3 / AAC）。',
@@ -306,7 +264,7 @@ class _OnlineConfigPageState extends ConsumerState<OnlineConfigPage> {
       children: [
         SectionCard(
           title: 'MiMo 默认音色',
-          subtitle: '选择旁白与单角色基础音色；开启 AI 角色造音色时，命名角色会自动生成独立声线。',
+          subtitle: '选择朗读使用的官方预置音色，保存后立即生效。',
           trailing: StatusChip(label: activeVoice, color: Tokens.accent),
           child: Wrap(
             spacing: 8,
@@ -686,15 +644,6 @@ class _OnlineConfigPageState extends ConsumerState<OnlineConfigPage> {
         showAppSnack(context, '在线朗读已关闭，将使用系统 TTS');
       }
     }
-  }
-
-  Future<void> _toggleRoleVoice(bool value) async {
-    await ref.read(configProvider.notifier).save(roleVoiceEnabled: value);
-    if (!mounted) return;
-    showAppSnack(
-      context,
-      value ? 'AI 角色音色已开启' : 'AI 角色音色已关闭：使用默认在线音色',
-    );
   }
 
   Future<void> _selectProviderKind(String kind) async {

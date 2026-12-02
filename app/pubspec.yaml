@@ -2,7 +2,7 @@ name: ebook2tts
 description: "书声——在线多引擎朗读与系统 TTS 兜底转接端"
 publish_to: 'none'
 
-version: 2.0.0+4
+version: 2.0.0+5
 
 environment:
   sdk: ^3.13.3

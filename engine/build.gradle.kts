@@ -44,11 +44,9 @@ dependencies {
     api("com.tencent:mmkv:1.3.17")
 
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
     // ADR-014 / RQ-308：在线语速＝客户端时域伸缩，复用 androidx.media3 的 Sonic 实现
     // （Apache-2.0、AOSP/ExoPlayer 同源；不自造 DSP、不引 FFmpeg）。
     implementation("androidx.media3:media3-common:1.9.4")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")

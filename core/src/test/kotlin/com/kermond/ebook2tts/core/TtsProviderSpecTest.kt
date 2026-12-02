@@ -19,8 +19,6 @@ class TtsProviderSpecTest {
         assertEquals(TtsProviderKind.OPENAI_COMPAT, TtsProviderKind.parse("openai"))
         assertEquals(TtsProviderKind.CUSTOM_HTTP, TtsProviderKind.parse("custom_http"))
 
-        assertTrue(TtsProviderKind.MIMO.supportsRoleVoiceDesign)
-        assertFalse(TtsProviderKind.OPENAI_COMPAT.supportsRoleVoiceDesign)
         assertTrue(TtsProviderKind.OPENAI_COMPAT.supportsNativeSpeed)
         assertFalse(TtsProviderKind.MIMO.supportsNativeSpeed)
     }

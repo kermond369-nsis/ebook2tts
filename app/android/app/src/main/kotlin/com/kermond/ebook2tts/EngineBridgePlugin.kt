@@ -15,7 +15,6 @@ import com.kermond.ebook2tts.engine.OnlineBackendHolder
 import com.kermond.ebook2tts.engine.OnlineRequest
 import com.kermond.ebook2tts.engine.OnlineSelector
 import com.kermond.ebook2tts.engine.PreviewService
-import com.kermond.ebook2tts.engine.RoleRegistry
 import com.kermond.ebook2tts.engine.SystemTtsDiscovery
 import com.tencent.mmkv.MMKV
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -178,9 +177,6 @@ class EngineBridgePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             "apiKeyMasked" to mask(ConfigStore.onlineApiKey()),
             "baseUrl" to resolvedBase,
             "allowMobileData" to ConfigStore.netAllowMobileData(),
-            "roleVoiceEnabled" to ConfigStore.roleVoiceEnabled(),
-            "roleCount" to RoleRegistry.size(),
-            "roleRefineCount" to ConfigStore.roleRefineCount(),
             "providerKind" to providerKind.id,
             "model" to ConfigStore.onlineModel(),
             "voice" to ConfigStore.onlineVoice(),
@@ -201,7 +197,6 @@ class EngineBridgePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         call.argument<String>("apiKey")?.let { ConfigStore.setOnlineApiKey(it.trim()) }
         call.argument<String>("baseUrl")?.let { ConfigStore.setOnlineBaseUrl(it.trim()) }
         call.argument<Boolean>("tokenPlanAccepted")?.let { ConfigStore.setOnlineTokenPlanAccepted(it) }
-        call.argument<Boolean>("roleVoiceEnabled")?.let { ConfigStore.setRoleVoiceEnabled(it) }
         call.argument<String>("providerKind")?.let {
             ConfigStore.setOnlineProviderKind(TtsProviderKind.parse(it))
         }
@@ -261,7 +256,7 @@ class EngineBridgePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             apiKey = key,
             model = ConfigStore.onlineModel().trim().ifEmpty { providerKind.defaultModel },
             voice = ConfigStore.onlineVoice().trim().ifEmpty { providerKind.defaultVoice },
-            style = ConfigStore.onlineStyle(),
+            style = "",
             providerKind = providerKind,
             responseFormat = ConfigStore.onlineResponseFormat(),
             sampleRate = ConfigStore.onlineSampleRate(),

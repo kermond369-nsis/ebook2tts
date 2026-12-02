@@ -22,7 +22,7 @@ class GuidePage extends ConsumerWidget {
         (config?.providerKind == 'custom_http' &&
             (config?.baseUrl.startsWith('https://') ?? false)) ||
         onlineReady;
-    final timeoutSec = ((config?.timeoutMs ?? 6000) / 1000).round();
+    final timeoutLabel = formatTimeoutSeconds(config?.timeoutMs ?? 6000);
     final fallbackLabel = status?.fallbackEngineLabel ?? '自动探测中';
 
     return PageBody(
@@ -31,7 +31,7 @@ class GuidePage extends ConsumerWidget {
           onlineReady: onlineReady,
           onlineEnabled: onlineEnabled,
           fallbackLabel: fallbackLabel,
-          timeoutSec: timeoutSec,
+          timeoutLabel: timeoutLabel,
         ),
         if (onlineEnabled &&
             status?.online == OnlineState.error &&
@@ -58,7 +58,7 @@ class GuidePage extends ConsumerWidget {
               _ChecklistTile(
                 done: hasKeyOrCustom,
                 title: '1. 配置在线引擎与音色',
-                subtitle: '支持小米 MiMo（含 AI 角色造音色）、OpenAI 兼容与自定义 HTTP。',
+                subtitle: '支持小米 MiMo、OpenAI 兼容与自定义 HTTP 接口。',
                 onTap: () => ref
                     .read(navIndexProvider.notifier)
                     .goDestination(AppDestination.online),
@@ -108,7 +108,7 @@ class GuidePage extends ConsumerWidget {
               ),
               KeyValueRow(
                 label: '弱网首包超时',
-                value: '$timeoutSec 秒后自动回退',
+                value: '$timeoutLabel 秒后自动回退',
                 valueColor: Tokens.cloud,
               ),
               const SizedBox(height: 8),
@@ -160,13 +160,13 @@ class _HeroCard extends StatelessWidget {
     required this.onlineReady,
     required this.onlineEnabled,
     required this.fallbackLabel,
-    required this.timeoutSec,
+    required this.timeoutLabel,
   });
 
   final bool onlineReady;
   final bool onlineEnabled;
   final String fallbackLabel;
-  final int timeoutSec;
+  final String timeoutLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +175,7 @@ class _HeroCard extends StatelessWidget {
         ? '在线合成已就绪'
         : (onlineEnabled ? '在线待配置 · 系统兜底中' : '当前使用系统 TTS 兜底');
     final subtitle = onlineReady
-        ? '优先使用云端大模型语音合成；若弱网首包超过 $timeoutSec 秒或断网，自动平滑切换至「$fallbackLabel」。'
+        ? '优先使用云端大模型语音合成；若弱网首包超过 $timeoutLabel 秒或断网，自动平滑切换至「$fallbackLabel」。'
         : '轻量零本地模型设计：开启并配置在线引擎即可获得高拟真音色，未开启或弱网时无缝走「$fallbackLabel」。';
 
     return Container(

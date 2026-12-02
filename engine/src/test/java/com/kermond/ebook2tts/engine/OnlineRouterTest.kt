@@ -167,7 +167,6 @@ class OnlineRouterTest {
             tokenPlanAccepted = false,
             allowMobileData = true,
             onCellular = false,
-            roleEnabled = true,
             providerKind = TtsProviderKind.OPENAI_COMPAT,
             responseFormat = "wav",
             timeoutMs = 12_000,
@@ -175,7 +174,6 @@ class OnlineRouterTest {
         assertEquals("https://tts.example.com/v1", openAi.request.baseUrl)
         assertEquals("tts-1", openAi.request.model)
         assertEquals("alloy", openAi.request.voice)
-        assertFalse(openAi.request.roleEnabled)
         assertTrue(openAi.request.usesNativeSpeed())
         assertEquals(12_000, openAi.request.timeoutMs)
 

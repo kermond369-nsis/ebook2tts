@@ -41,6 +41,11 @@ android {
     namespace = "com.kermond.ebook2tts"
     compileSdk = 36
 
+    androidResources {
+        // 仅保留中英文资源，裁掉依赖库带入的其它语言字符串
+        localeFilters += listOf("zh", "en")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -78,6 +83,12 @@ android {
                 abiFilters.clear()
                 abiFilters.addAll(targetAbis)
             }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
@@ -90,6 +101,20 @@ android {
                 "arm64" -> excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
                 "debug" -> excludes += "lib/armeabi-v7a/**"
             }
+        }
+        resources {
+            excludes += listOf(
+                "DebugProbesKt.bin",
+                "kotlin-tooling-metadata.json",
+                "kotlin/*.kotlin_builtins",
+                "kotlin/**/*.kotlin_builtins",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/*.kotlin_module",
+                "META-INF/*.version",
+                "META-INF/androidx/**",
+                "META-INF/com/android/build/gradle/**",
+            )
         }
     }
 }

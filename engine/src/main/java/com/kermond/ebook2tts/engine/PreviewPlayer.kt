@@ -8,7 +8,6 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
 import android.util.Log
-import com.kermond.ebook2tts.core.OnlineSegmentPlanner
 import com.kermond.ebook2tts.core.OnlineSettings
 import com.kermond.ebook2tts.core.OnlineVoiceCatalog
 import com.kermond.ebook2tts.core.SegmentKind
@@ -71,10 +70,6 @@ class PreviewPlayer(private val context: Context) {
                     return@execute
                 }
                 val providerKind = ConfigStore.onlineProviderKind()
-                val roleEnabled = providerKind.supportsRoleVoiceDesign &&
-                    ConfigStore.roleMode() != "respectReader" &&
-                    ConfigStore.roleVoiceEnabled()
-                val roles = if (roleEnabled) RoleRegistry.snapshot() else emptyMap()
                 val explicitVoice = voiceId?.takeIf { it.isNotBlank() }
                 val onlineVoice = if (providerKind == TtsProviderKind.MIMO) {
                     OnlineVoiceCatalog.resolveMimoVoice(explicitVoice, ConfigStore.onlineVoice())
@@ -90,15 +85,13 @@ class PreviewPlayer(private val context: Context) {
                     baseUrl = ConfigStore.onlineBaseUrl(),
                     model = ConfigStore.onlineModel(),
                     voice = onlineVoice,
-                    style = ConfigStore.onlineStyle(),
+                    style = "",
                     tokenPlanAccepted = ConfigStore.onlineTokenPlanAccepted(),
                     allowMobileData = ConfigStore.netAllowMobileData(),
                     onCellular = NetState.onCellular(context),
                     networkConnected = NetState.isConnected(context),
                     weakNetworkBypassed = false,
                     timeoutMs = ConfigStore.onlineTimeoutMs(),
-                    roleEnabled = roleEnabled,
-                    roles = roles,
                     providerKind = providerKind,
                     responseFormat = ConfigStore.onlineResponseFormat(),
                     sampleRate = ConfigStore.onlineSampleRate(),
@@ -111,15 +104,6 @@ class PreviewPlayer(private val context: Context) {
                 var fallbackReason: String? = (choice as? RouteChoice.SystemFallback)?.reason
                 var usedOnline = false
                 var usedFallback = false
-
-                if (request != null && request.roleEnabled) {
-                    runCatching {
-                        val cands = TextAnalyzer.analyze(text).mapNotNull { seg ->
-                            seg.speakerHint?.trim()?.takeIf { it.isNotEmpty() }
-                        }
-                        if (cands.isNotEmpty()) RoleRegistry.offerExcerpt(text, cands)
-                    }
-                }
 
                 val targetSpeed = speed.coerceIn(SpeedMapper.MIN, SpeedMapper.MAX)
                 val needOnlineStretch = request != null &&
@@ -147,7 +131,6 @@ class PreviewPlayer(private val context: Context) {
                 var trackFailed = false
                 var playingStageSent = false
                 var doneSeg = 0
-                val designedLogged = HashSet<String>()
                 var lastFailureSummary = ""
 
                 fun writePcmAligned(chunk: TtsAudioChunk, activeResampler: StreamingPcmResampler?, stretch: Boolean): StreamingPcmResampler? {
@@ -197,28 +180,12 @@ class PreviewPlayer(private val context: Context) {
                     return resampler
                 }
 
-                for ((seg, segText) in segments) {
+                for ((_, segText) in segments) {
                     if (!isActive()) return@execute
                     var segDone = false
 
                     if (useOnline && request != null) {
-                        val roleName = seg.speakerHint?.trim()?.takeIf { it.isNotEmpty() }
-                        val plan = if (request.providerKind.supportsRoleVoiceDesign) {
-                            OnlineSegmentPlanner.plan(
-                                baseModel = request.model,
-                                baseVoice = request.voice,
-                                baseStyle = request.style,
-                                roleEnabled = request.roleEnabled,
-                                roleName = roleName,
-                                design = roleName?.let { request.roles[it] },
-                            )
-                        } else {
-                            null
-                        }
-                        if (plan?.useDesign == true && roleName != null && designedLogged.add(roleName)) {
-                            Log.i(TAG, "ONLINE|role=$roleName|design=1|model=${plan.model}|preview=1")
-                        }
-                        val segRequest = plan?.let { request.forSegment(it) } ?: request
+                        val segRequest = request
                         var segResampler: StreamingPcmResampler? = null
                         val synthesizingNotified = AtomicBoolean(false)
                         val outcome = OnlineBackendHolder.get().synthesizeChunks(

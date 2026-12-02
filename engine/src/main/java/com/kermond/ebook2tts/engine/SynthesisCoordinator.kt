@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.speech.tts.SynthesisCallback
 import android.speech.tts.TextToSpeech
 import android.util.Log
-import com.kermond.ebook2tts.core.OnlineSegmentPlanner
 import com.kermond.ebook2tts.core.OnlineSettings
 import com.kermond.ebook2tts.core.OnlineVoiceCatalog
 import com.kermond.ebook2tts.core.PcmChunker
@@ -15,7 +14,6 @@ import com.kermond.ebook2tts.core.SpeedMapper
 import com.kermond.ebook2tts.core.StreamingPcmResampler
 import com.kermond.ebook2tts.core.TextAnalyzer
 import com.kermond.ebook2tts.core.TextClean
-import com.kermond.ebook2tts.core.TextSegment
 import com.kermond.ebook2tts.core.TtsProviderKind
 import com.kermond.ebook2tts.core.WeakNetworkBreaker
 import java.io.File
@@ -123,10 +121,6 @@ class SynthesisCoordinator(
         }
 
         val providerKind = ConfigStore.onlineProviderKind()
-        val roleEnabled = providerKind.supportsRoleVoiceDesign &&
-            ConfigStore.roleMode() != "respectReader" &&
-            ConfigStore.roleVoiceEnabled()
-        val roles = if (roleEnabled) RoleRegistry.snapshot() else emptyMap()
         val onlineVoice = if (providerKind == TtsProviderKind.MIMO) {
             OnlineVoiceCatalog.resolveMimoVoice(explicitVoiceName, ConfigStore.onlineVoice())
         } else {
@@ -140,15 +134,13 @@ class SynthesisCoordinator(
             baseUrl = ConfigStore.onlineBaseUrl(),
             model = ConfigStore.onlineModel(),
             voice = onlineVoice,
-            style = ConfigStore.onlineStyle(),
+            style = "",
             tokenPlanAccepted = ConfigStore.onlineTokenPlanAccepted(),
             allowMobileData = ConfigStore.netAllowMobileData(),
             onCellular = NetState.onCellular(context),
             networkConnected = NetState.isConnected(context),
             weakNetworkBypassed = bypassed,
             timeoutMs = ConfigStore.onlineTimeoutMs(),
-            roleEnabled = roleEnabled,
-            roles = roles,
             providerKind = providerKind,
             responseFormat = ConfigStore.onlineResponseFormat(),
             sampleRate = ConfigStore.onlineSampleRate(),
@@ -317,33 +309,6 @@ class SynthesisCoordinator(
             }
         }
 
-        val designedLogged = HashSet<String>()
-        val candidatesSeen = LinkedHashSet<String>()
-
-        fun buildSegmentOnlineRequest(
-            seg: TextSegment,
-            base: OnlineRequest,
-        ): OnlineRequest {
-            val roleName = seg.speakerHint?.trim()?.takeIf { it.isNotEmpty() }
-            if (roleName != null) candidatesSeen.add(roleName)
-            val segPlan = if (base.providerKind.supportsRoleVoiceDesign && roleName != null) {
-                OnlineSegmentPlanner.plan(
-                    baseModel = base.model,
-                    baseVoice = base.voice,
-                    baseStyle = base.style,
-                    roleEnabled = base.roleEnabled,
-                    roleName = roleName,
-                    design = base.roles[roleName],
-                )
-            } else {
-                null
-            }
-            if (segPlan?.useDesign == true && roleName != null && designedLogged.add(roleName)) {
-                Log.i(TAG, "ONLINE|role=$roleName|design=1|model=${segPlan.model}")
-            }
-            return segPlan?.let { base.forSegment(it) } ?: base
-        }
-
         fun emitChunkAligned(
             chunk: TtsAudioChunk,
             activeResampler: StreamingPcmResampler?,
@@ -390,8 +355,8 @@ class SynthesisCoordinator(
         fun startPrefetchIfNeeded(nextIdx: Int, baseReq: OnlineRequest) {
             if (!useOnline || nextIdx >= units.size || pendingPrefetchIdx == nextIdx) return
             if (isStopped() || aborted.get()) return
-            val (nextSeg, nextSpoken) = units[nextIdx]
-            val nextReq = buildSegmentOnlineRequest(nextSeg, baseReq)
+            val (_, nextSpoken) = units[nextIdx]
+            val nextReq = baseReq
             val pfCancel = AtomicBoolean(false)
             val fut = runCatching {
                 prefetchExecutor.submit(Callable {
@@ -449,7 +414,7 @@ class SynthesisCoordinator(
                         }
                         prefetched.outcome
                     } else {
-                        val segRequest = buildSegmentOnlineRequest(seg, onlineRequest)
+                        val segRequest = onlineRequest
                         var segResampler: StreamingPcmResampler? = null
                         val prefetchDispatched = AtomicBoolean(false)
                         val out = OnlineBackendHolder.get().synthesizeChunks(
@@ -557,9 +522,6 @@ class SynthesisCoordinator(
             Log.e(TAG, "synthesize error req=$reqId", t)
         } finally {
             cancelPrefetch()
-            if (onlineRequest?.roleEnabled == true && candidatesSeen.isNotEmpty()) {
-                RoleRegistry.offerExcerpt(text, candidatesSeen)
-            }
             val poisonDeadline = System.currentTimeMillis() + 2_000L
             while (!pusher.isDone && System.currentTimeMillis() < poisonDeadline) {
                 try {

@@ -203,18 +203,12 @@ class OnlineBackend(
 
     private fun buildTtsPayload(text: String, request: OnlineRequest): String {
         val messages = JSONArray()
-        val useDesign = request.model.contains("voicedesign")
-        if (useDesign) {
-            messages.put(JSONObject().put("role", "user").put("content", request.style.ifBlank { "沉稳男声" }))
-            messages.put(JSONObject().put("role", "assistant").put("content", text))
-        } else {
-            if (request.style.isNotBlank()) {
-                messages.put(JSONObject().put("role", "user").put("content", request.style))
-            }
-            messages.put(JSONObject().put("role", "assistant").put("content", text))
+        if (request.style.isNotBlank()) {
+            messages.put(JSONObject().put("role", "user").put("content", request.style))
         }
+        messages.put(JSONObject().put("role", "assistant").put("content", text))
         val audio = JSONObject().put("format", "pcm16")
-        if (!useDesign && request.voice.isNotBlank()) {
+        if (request.voice.isNotBlank()) {
             audio.put("voice", request.voice)
         }
         return JSONObject()

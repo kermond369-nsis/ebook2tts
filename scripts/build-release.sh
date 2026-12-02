@@ -40,7 +40,8 @@ echo "::group::flutter build apk --release ($MODE: $TARGET_PLATFORMS)"
   cd "$APP"
   flutter pub get >/dev/null
   EBOOK2TTS_ABI_MODE="$MODE" flutter build apk --release \
-    --target-platform "$TARGET_PLATFORMS"
+    --target-platform "$TARGET_PLATFORMS" \
+    --obfuscate --split-debug-info="build/app/outputs/symbols-$MODE"
 )
 echo "::endgroup::"
 
@@ -129,6 +130,8 @@ with zipfile.ZipFile(out) as zout:
 assert b"Lcom/kermond/ebook2tts/engine/LocalTextToSpeechService;" in dex_bytes, "R8 丢失 LocalTextToSpeechService"
 assert b"Lcom/kermond/ebook2tts/engine/SystemTtsBackend;" in dex_bytes, "R8 丢失 SystemTtsBackend"
 assert b"Lcom/k2fsa/sherpa/" not in dex_bytes, "APK DEX 不得包含 Sherpa 残留类"
+assert b"Lcom/kermond/ebook2tts/engine/OnlineRoleRefiner;" not in dex_bytes, "APK DEX 不得包含已存档的 AI 角色精标类"
+assert b"Lcom/kermond/ebook2tts/engine/RoleRegistry;" not in dex_bytes, "APK DEX 不得包含已存档的角色库类"
 assert not any("sherpa" in n.lower() or "onnxruntime" in n.lower() for n in so_names), f"APK 不得包含 Sherpa/ONNX 原生库: {so_names}"
 print("[核验] R8 DEX 与去本地模型守卫通过: LocalTextToSpeechService + SystemTtsBackend（零 Sherpa/ONNX）")
 print(f"[完成] mode={mode} out={out} bytes={os.path.getsize(out)}")

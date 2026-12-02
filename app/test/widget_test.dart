@@ -74,6 +74,7 @@ void main() {
     await tester.tap(find.text('在线').last);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('启用在线朗读', skipOffstage: false), findsOneWidget);
+    expect(find.text('AI 角色造音色（MiMo 专属）', skipOffstage: false), findsNothing);
     expect(find.text('MiMo 默认音色', skipOffstage: false), findsOneWidget);
 
     await _bringIntoView(
@@ -131,6 +132,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 8000);
     expect(find.text('8 秒超时'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+
+    // 手动输入：合法整数 / 小数，以及越界拒绝
+    final manualInput = find.byKey(const Key('timeout_manual_input'));
+    final manualApply = find.byKey(const Key('timeout_manual_apply'));
+    await _bringIntoView(tester, manualInput, page: SettingsPage, delta: 180);
+    await tester.enterText(manualInput, '15');
+    await tester.tap(manualApply);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect((await engine.config()).timeoutMs, 15000);
+    expect(find.text('15 秒超时'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+
+    await tester.enterText(manualInput, '2.5');
+    await tester.tap(manualApply);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect((await engine.config()).timeoutMs, 2500);
+    expect(find.text('2.5 秒超时'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+
+    await tester.enterText(manualInput, '99');
+    await tester.tap(manualApply);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect((await engine.config()).timeoutMs, 2500);
     await tester.pump(const Duration(seconds: 4));
 
     await _bringIntoView(

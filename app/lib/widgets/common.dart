@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../engine/engine_service.dart';
 import '../theme/tokens.dart';
 
 /// 页面骨架：统一的边距与滚动容器。
@@ -102,37 +103,6 @@ class SectionCard extends StatelessWidget {
             type: MaterialType.transparency,
             child: child,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 分组小标题。
-class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.trailing});
-
-  final String title;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: Tokens.textDim,
-                letterSpacing: 0.4,
-              ),
-            ),
-          ),
-          ?trailing,
         ],
       ),
     );
@@ -397,20 +367,12 @@ String previewStageLabel(String? stage) => switch (stage) {
     };
 
 /// 在线状态 → 中文文案。
-String onlineStateLabel(dynamic state) {
-  switch (state.toString()) {
-    case 'OnlineState.off':
-      return '已关闭';
-    case 'OnlineState.ready':
-      return '已就绪';
-    case 'OnlineState.noKey':
-      return '未配置密钥';
-    case 'OnlineState.error':
-      return '异常';
-    default:
-      return '未知';
-  }
-}
+String onlineStateLabel(OnlineState state) => switch (state) {
+      OnlineState.off => '已关闭',
+      OnlineState.ready => '已就绪',
+      OnlineState.noKey => '未配置密钥',
+      OnlineState.error => '异常',
+    };
 
 /// 统一提示条。
 void showAppSnack(BuildContext context, String message, {bool danger = false}) {
