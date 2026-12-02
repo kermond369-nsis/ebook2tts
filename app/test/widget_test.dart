@@ -139,6 +139,7 @@ void main() {
     final manualApply = find.byKey(const Key('timeout_manual_apply'));
     await _bringIntoView(tester, manualInput, page: SettingsPage, delta: 180);
     await tester.enterText(manualInput, '15');
+    await tester.pump(); // 让输入框聚焦引发的滚动先完成布局，再点击
     await tester.tap(manualApply);
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 15000);
@@ -146,6 +147,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
 
     await tester.enterText(manualInput, '2.5');
+    await tester.pump(); // 让输入框聚焦引发的滚动先完成布局，再点击
     await tester.tap(manualApply);
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 2500);
@@ -153,6 +155,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
 
     await tester.enterText(manualInput, '99');
+    await tester.pump(); // 让输入框聚焦引发的滚动先完成布局，再点击
     await tester.tap(manualApply);
     await tester.pump(const Duration(milliseconds: 200));
     expect((await engine.config()).timeoutMs, 2500);
