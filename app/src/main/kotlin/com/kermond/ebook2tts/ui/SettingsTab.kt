@@ -314,10 +314,13 @@ class SettingsTab(
         )
 
         // ⑤ 关于书声
+        val versionName = runCatching {
+            activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
+        }.getOrNull().orEmpty().ifEmpty { "1.2.1" }
         container.addView(
             sectionCard(activity, title = "关于书声") {
                 addView(keyValueRow(activity, "应用名称", "书声（ebook2tts）"))
-                addView(keyValueRow(activity, "版本", "v1.3.0（纯原生 Kotlin · 在线 + 系统兜底）"))
+                addView(keyValueRow(activity, "版本", "v$versionName（纯原生 Kotlin · 在线 + 系统兜底）"))
                 addView(keyValueRow(activity, "作者 / 许可", "Kermond · MIT"))
             },
         )

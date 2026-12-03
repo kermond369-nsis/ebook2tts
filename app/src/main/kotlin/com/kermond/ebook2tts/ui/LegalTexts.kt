@@ -76,7 +76,7 @@ Token Plan 是 Xiaomi MiMo 开放平台面向 **AI 编程工具** 推出的订�
     val disclaimerFullText: String = """
 # 在线朗读功能免责声明
 
-> 适用产品：**书声**（包名 com.kermond.ebook2tts）｜ 版本：**v1.3.0**
+> 适用产品：**书声**（包名 com.kermond.ebook2tts）｜ 版本：**v1.2.1**
 > 适用范围：本 App 的「在线朗读」功能（含小米 MiMo、OpenAI 兼容及自定义 HTTP 接口）
 > **重要**：本声明含对您权利义务有重大影响的条款（已用**加粗**与分段明示）。请在使用在线功能前完整阅读。
 
