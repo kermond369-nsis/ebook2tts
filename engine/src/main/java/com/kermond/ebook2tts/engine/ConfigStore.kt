@@ -182,7 +182,7 @@ object ConfigStore {
         kv().encode("status.dropUnit", dropUnitCount() + 1)
     }
 
-    /** v2.0.0 一次性旧版离线模型残留清理标记 */
+    /** v1.2.0 一次性旧版离线模型残留清理标记 */
     fun legacyCleanupDone(): Boolean = kv().decodeBool("cleanup.v2.modelsDone", false)
     fun setLegacyCleanupDone(v: Boolean) {
         kv().encode("cleanup.v2.modelsDone", v)

@@ -1,6 +1,6 @@
 # 书声 · ebook2tts
 
-> **v2.0.0** ｜ 作者 **Kermond** ｜ LICENSE **MIT** ｜ 包名 `com.kermond.ebook2tts`
+> **v1.2.0** ｜ 作者 **Kermond** ｜ LICENSE **MIT** ｜ 包名 `com.kermond.ebook2tts`
 
 把「多协议在线大模型 TTS」与「系统自带 TTS 自动兜底」合成为**一个轻量 Android 系统朗读引擎**：装上它，任何支持「选择 TTS 引擎」的阅读软件（阅读 / Legado / 微信读书等）都能直接朗读；**无需下载几百兆端侧语音包**，优先使用在线高清音色，遇弱网超时、断网或未开启在线时**自动无缝回退到设备自带系统 TTS**。
 

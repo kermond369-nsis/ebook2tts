@@ -369,7 +369,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               KeyValueRow(label: '应用名称', value: '书声（ebook2tts）'),
-              KeyValueRow(label: '版本', value: 'v2.0.0（在线 + 系统兜底）'),
+              KeyValueRow(label: '版本', value: 'v1.2.0（在线 + 系统兜底）'),
               KeyValueRow(label: '作者 / 许可', value: 'Kermond · MIT'),
             ],
           ),

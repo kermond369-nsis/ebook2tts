@@ -1,6 +1,6 @@
 # app · 书声 界面层
 
-本目录是「书声」v2.0.0 的 **Flutter 界面**（Dart 侧），通过标准 `MethodChannel` + `EventChannel`（`EngineBridgePlugin.kt` / `method_channel_engine_service.dart`）与 `:engine` 通信。
+本目录是「书声」v1.2.0 的 **Flutter 界面**（Dart 侧），通过标准 `MethodChannel` + `EventChannel`（`EngineBridgePlugin.kt` / `method_channel_engine_service.dart`）与 `:engine` 通信。
 **界面进程零合成**：在线合成、弱网超时回退与系统 TTS 转接均发生在引擎进程 `:tts_service`。
 
 ## 四页极简架构（+ 诊断页）
