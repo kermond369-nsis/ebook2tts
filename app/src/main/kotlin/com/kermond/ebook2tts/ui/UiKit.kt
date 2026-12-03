@@ -50,6 +50,9 @@ object Palette {
 fun Int.dp(ctx: Context): Int =
     (this * ctx.resources.displayMetrics.density + 0.5f).toInt()
 
+fun Int.dpF(ctx: Context): Float =
+    this * ctx.resources.displayMetrics.density
+
 fun Float.dpF(ctx: Context): Float =
     this * ctx.resources.displayMetrics.density
 
