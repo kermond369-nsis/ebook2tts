@@ -76,4 +76,13 @@ class OnlineSettingsTest {
         assertEquals(8_000, OnlineSettings.clampTimeoutMs(8_000))
         assertEquals(OnlineSettings.MAX_ONLINE_TIMEOUT_MS, OnlineSettings.clampTimeoutMs(90_000))
     }
+
+    @Test
+    fun formatTimeoutSeconds_formatsIntegersAndDecimals() {
+        assertEquals("6", OnlineSettings.formatTimeoutSeconds(6_000))
+        assertEquals("6", OnlineSettings.formatTimeoutSeconds(0))
+        assertEquals("2.5", OnlineSettings.formatTimeoutSeconds(2_500))
+        assertEquals("30", OnlineSettings.formatTimeoutSeconds(90_000))
+        assertEquals("2", OnlineSettings.formatTimeoutSeconds(100))
+    }
 }

@@ -1,8 +1,6 @@
 name: Release
 
 on:
-  # 仅 tag 触发发布（正式版）。main 推送不再触发本工作流 —— 避免每次合并都生成 build-* 噪音 Release
-  # （2026-09-19 甲方要求：发布页只保留 CI 产出的正式版；非 tag 的手动触发改为上传 workflow artifact）
   push:
     tags:
       - "v*"
@@ -20,7 +18,7 @@ jobs:
   release:
     name: Build and publish
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -31,15 +29,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # P5-A：根工程（:core/:engine）已升 AGP 9.0.1 ⇒ 需 Gradle ≥ 9.1.0
       - name: Set up Gradle 9.1.0
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "9.1.0"
 
-      # 直接使用 runner 预装的 Android SDK（ubuntu-latest 自带 ANDROID_HOME=/usr/local/lib/android/sdk）。
-      # 不用 android-actions/setup-android：其内部执行 `sdkmanager tools`，
-      # 而现 runner 的 cmdline-tools 20.0 已无 `tools` 包 ⇒ "Failed to find package 'tools'" 失败（2026-09-15 实测）。
       - name: Set up Android SDK
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -47,32 +41,13 @@ jobs:
           echo "ANDROID_SDK_ROOT=${SDK}" >> "$GITHUB_ENV"
           echo "${SDK}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-      # compileSdk 36（甲方 2026-09-15 决定）；AGP 9 要求 build-tools ≥ 36.0.0
       - name: Install Android platform
         run: |
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
 
       - name: Unit tests
-        run: |
-          gradle :core:test --no-daemon --stacktrace
-          gradle :engine:testDebugUnitTest --no-daemon --stacktrace
-
-      # :app 位于 app/android 这套独立 Gradle 构建；APK 必须由 Flutter 工具产出
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.47.4"
-          channel: stable
-          cache: true
-
-      # 正式包签名：密钥与口令经 **Repository Secrets** 注入（不再需要本地手工构建）。
-      # tag 构建若缺 Secrets 则显式失败；非 tag 手动触发若注入了 Secrets 也打签名包，否则打 profile 预览包（永不发布 debug 包）。
-      - name: Flutter widget tests
-        working-directory: app
-        run: |
-          flutter pub get
-          flutter test
+        run: gradle :core:test :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Prepare signing (when secrets provided; required on tags)
         id: signing
@@ -93,18 +68,16 @@ jobs:
           fi
           KS="$RUNNER_TEMP/release.keystore"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
-          cat > app/android/key.properties <<EOF
+          cat > app/key.properties <<EOF
           storeFile=$KS
           storePassword=${KEYSTORE_PASSWORD}
           keyAlias=${KEY_ALIAS}
           keyPassword=${KEY_PASSWORD}
           EOF
-          sed -i 's/^ *//' app/android/key.properties
+          sed -i 's/^ *//' app/key.properties
           echo "available=true" >> "$GITHUB_OUTPUT"
-          echo "keystore=${KS}" >> "$GITHUB_OUTPUT"
 
-      # 正式发布仅产出 Arm64 + Universal 两份精简包（调试包仅在 ci.yml 产出，绝不进 Release）
-      - name: Build APKs (Arm64 + Universal)
+      - name: Build universal release APK
         id: build
         run: |
           set -e
@@ -115,36 +88,18 @@ jobs:
             PREFIX="${SHORT_SHA}"
           fi
           if [ "${{ steps.signing.outputs.available }}" = "true" ]; then
-            bash scripts/build-release.sh arm64 "build/app/outputs/flutter-apk/app-release-arm64.apk"
-            bash scripts/build-release.sh universal "build/app/outputs/flutter-apk/app-release-universal.apk"
-            ARM64_SRC="app/build/app/outputs/flutter-apk/app-release-arm64.apk"
-            UNI_SRC="app/build/app/outputs/flutter-apk/app-release-universal.apk"
-            ARM64_OUT="ebook2tts-${PREFIX}-arm64-release.apk"
-            UNI_OUT="ebook2tts-${PREFIX}-universal-release.apk"
+            APK_OUT="ebook2tts-${PREFIX}-release.apk"
+            bash scripts/build-release.sh "$APK_OUT"
           else
-            (
-              cd app
-              EBOOK2TTS_ABI_MODE=arm64 flutter build apk --profile --target-platform android-arm64
-              cp build/app/outputs/flutter-apk/app-profile.apk "../ebook2tts-${PREFIX}-arm64-profile.apk"
-              EBOOK2TTS_ABI_MODE=universal flutter build apk --profile --target-platform android-arm64,android-arm,android-x64
-              cp build/app/outputs/flutter-apk/app-profile.apk "../ebook2tts-${PREFIX}-universal-profile.apk"
-            )
-            ARM64_OUT="ebook2tts-${PREFIX}-arm64-profile.apk"
-            UNI_OUT="ebook2tts-${PREFIX}-universal-profile.apk"
-            ARM64_SRC=""
-            UNI_SRC=""
+            gradle :app:assembleDebug --no-daemon --stacktrace
+            APK_OUT="ebook2tts-${PREFIX}-debug.apk"
+            cp "app/build/outputs/apk/debug/app-debug.apk" "$APK_OUT"
           fi
-          if [ -n "$ARM64_SRC" ]; then
-            test -f "$ARM64_SRC" && cp "$ARM64_SRC" "$ARM64_OUT"
-            test -f "$UNI_SRC" && cp "$UNI_SRC" "$UNI_OUT"
-          fi
-          test -f "$ARM64_OUT"
-          test -f "$UNI_OUT"
+          test -f "$APK_OUT"
           echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "apk_arm64=${ARM64_OUT}" >> "$GITHUB_OUTPUT"
-          echo "apk_universal=${UNI_OUT}" >> "$GITHUB_OUTPUT"
-          ls -lh "$ARM64_OUT" "$UNI_OUT"
-          wc -c "$ARM64_OUT" "$UNI_OUT"
+          echo "apk_out=${APK_OUT}" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK_OUT"
+          wc -c "$APK_OUT"
 
       - name: Resolve release tag
         id: meta
@@ -156,19 +111,15 @@ jobs:
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      # 非 tag（手动触发）：产物作为 workflow artifact 留存，不创建 Release
-      - name: Upload APK artifacts (non-tag)
+      - name: Upload APK artifact (non-tag)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v6
         with:
-          name: ebook2tts-${{ steps.build.outputs.short_sha }}-release-pair
-          path: |
-            ${{ steps.build.outputs.apk_arm64 }}
-            ${{ steps.build.outputs.apk_universal }}
+          name: ebook2tts-${{ steps.build.outputs.short_sha }}-release
+          path: ${{ steps.build.outputs.apk_out }}
           if-no-files-found: error
           retention-days: 14
 
-      # 仅 tag 发布：每次只发布 Arm64 与 Universal 两个精简包
       - name: Publish release (gh CLI)
         if: github.ref_type == 'tag'
         env:
@@ -177,20 +128,18 @@ jobs:
         run: |
           set -e
           TAG="${{ steps.meta.outputs.tag }}"
-          APK_ARM64="${{ steps.build.outputs.apk_arm64 }}"
-          APK_UNI="${{ steps.build.outputs.apk_universal }}"
+          APK_OUT="${{ steps.build.outputs.apk_out }}"
           REPO="${{ github.repository }}"
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_ARM64" "$APK_UNI" --repo "$REPO" --clobber
+            gh release upload "$TAG" "$APK_OUT" --repo "$REPO" --clobber
           else
             BODY="Automated release for com.kermond.ebook2tts (${TAG}).
 
-          - \`${APK_ARM64}\`: 主流手机推荐（仅 arm64-v8a，体积最精简）
-          - \`${APK_UNI}\`: 全架构兼容（arm64-v8a / armeabi-v7a / x86_64）
+          - \`${APK_OUT}\`: 纯原生 Kotlin 全架构通用包（零 .so 原生库）
           - Commit: ${GITHUB_SHA}
           - Workflow: ${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID}"
             if [ -n "$REASON" ]; then BODY="${BODY}
           - Note: ${REASON}"; fi
-            gh release create "$TAG" "$APK_ARM64" "$APK_UNI" --repo "$REPO" --title "$TAG" --notes "$BODY" --latest
+            gh release create "$TAG" "$APK_OUT" --repo "$REPO" --title "$TAG" --notes "$BODY" --latest
           fi
           gh release view "$TAG" --repo "$REPO" --json name,tagName,url,assets

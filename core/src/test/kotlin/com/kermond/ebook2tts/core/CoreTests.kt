@@ -1,19 +1,9 @@
 package com.kermond.ebook2tts.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-class ProcessNamesTest {
-    @Test
-    fun engineProcess() {
-        assertTrue(ProcessNames.isEngineProcess("com.kermond.ebook2tts:tts_service"))
-        assertFalse(ProcessNames.isEngineProcess("com.kermond.ebook2tts"))
-        assertFalse(ProcessNames.isEngineProcess(null))
-    }
-}
 
 class SpeedMapperTest {
     @Test

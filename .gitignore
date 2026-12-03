@@ -11,6 +11,8 @@
 .externalNativeBuild
 .cxx
 *.apk
+key.properties
+*/key.properties
 
 # local test scratch (models, dumps)
 _test/

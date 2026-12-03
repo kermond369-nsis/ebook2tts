@@ -31,6 +31,22 @@ object OnlineSettings {
     fun clampTimeoutMs(ms: Int): Int =
         if (ms <= 0) DEFAULT_ONLINE_TIMEOUT_MS else ms.coerceIn(MIN_ONLINE_TIMEOUT_MS, MAX_ONLINE_TIMEOUT_MS)
 
+    /** 毫秒超时格式化为秒文案（整数去 `.0`，如 `6000` → `"6"`，`2500` → `"2.5"`） */
+    fun formatTimeoutSeconds(timeoutMs: Int): String {
+        val clamped = clampTimeoutMs(timeoutMs)
+        return if (clamped % 1000 == 0) {
+            (clamped / 1000).toString()
+        } else {
+            val sec = clamped / 1000.0
+            val rounded = kotlin.math.round(sec * 10.0) / 10.0
+            if (rounded % 1.0 == 0.0) {
+                rounded.toInt().toString()
+            } else {
+                String.format(java.util.Locale.US, "%.1f", rounded)
+            }
+        }
+    }
+
     const val KEY_PREFIX_BILLING = "sk-"
     const val KEY_PREFIX_PLAN = "tp-"
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0B1017</color>
+    <color name="surface">#FF131B26</color>
+    <color name="surface_alt">#FF1B2636</color>
+    <color name="divider">#FF243247</color>
+    <color name="accent">#FF3DD6A3</color>
+    <color name="on_accent">#FF062019</color>
+    <color name="cloud">#FF6CA8FF</color>
+    <color name="hybrid">#FFF5B74F</color>
+    <color name="danger">#FFF06A6A</color>
+    <color name="text">#FFF3F5F8</color>
+    <color name="text_dim">#FF8D9BB0</color>
+</resources>
