@@ -105,9 +105,7 @@ fun applySystemInsets(
     val origB = view.paddingBottom
     view.setOnApplyWindowInsetsListener { v, insets ->
         val (top, bottom) = if (Build.VERSION.SDK_INT >= 30) {
-            val sys = insets.getInsets(
-                android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime(),
-            )
+            val sys = insets.getInsets(android.view.WindowInsets.Type.systemBars())
             sys.top to sys.bottom
         } else {
             @Suppress("DEPRECATION")
